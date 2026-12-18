@@ -1,0 +1,40 @@
+{
+  "contract": "mini/service-v1",
+  "id": "portfolio",
+  "name": "Portfolio",
+  "version": "0.2.0",
+  "service": "portfolio",
+  "reads": {
+    "assets": {
+      "operation": "assets"
+    },
+    "asset": {
+      "operation": "asset"
+    },
+    "history": {
+      "operation": "history"
+    },
+    "account": {
+      "operation": "account"
+    },
+    "transactions": {
+      "operation": "transactions"
+    }
+  },
+  "writes": [
+    "add_account",
+    "rename_account",
+    "refresh_account",
+    "set_account_coin",
+    "follow_coin",
+    "set_small",
+    "set_plan",
+    "set_rules"
+  ],
+  "tools": {
+    "holdings": {
+      "description": "Read the current profile’s combined portfolio with pricing coverage and balance timestamps. Follow next to view all assets.",
+      "inputs": []
+    }
+  }
+}

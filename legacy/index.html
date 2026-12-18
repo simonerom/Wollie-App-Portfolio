@@ -1,0 +1,47 @@
+<style>
+* {box-sizing:border-box}
+body {font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f6f7fa;color:#192236;margin:0}
+main {max-width:780px;margin:auto;padding:clamp(16px,5vw,44px);--accent:#12594e}
+header,article {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+h1 {letter-spacing:-.7px;font-size:28px;margin:12px 0}
+summary {display:grid;gap:8px;padding:24px;color:white;background:var(--accent);border-radius:18px;margin:22px 0}
+summary b {font-size:clamp(20px,4vw,27px);letter-spacing:-.4px}
+small,p {color:#576179;font-size:15px;margin:4px 0}
+h2 {font-size:17px;margin-top:28px}
+article {background:white;border:1px solid #e0e5ee;padding:18px;border-radius:14px;margin-bottom:10px;overflow-wrap:anywhere}
+article b {font-weight:600;color:var(--accent)}
+meter {flex-basis:100%;height:13px;width:100%;accent-color:var(--accent)}
+meter::-webkit-meter-optimum-value {background:var(--accent)}
+</style>
+<main lang="it"><header><h1>Portafoglio</h1><small id="status"></small></header>
+<div id="items" aria-live="polite">Caricamento…</div></main>
+<script>
+const out=document.getElementById('items');
+document.getElementById('status').textContent=Wollie.mode==='sample'?'Dati di esempio':'Sola lettura';
+const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el};
+const day=d=>new Date(d.slice(0,10)+'T12:00:00').toLocaleDateString('it-IT',{dateStyle:'long'});
+function summary(title,total){
+  const block=node('summary', title);block.append(node('b',total));out.append(block);
+}
+function section(title){out.append(node('h2',title))}
+function row(name,subtitle,detail,ratio=null){
+  const block=node('article'), left=node('div');
+  left.append(node('strong',name),node('p',subtitle));block.append(left,node('b',detail));
+  if(ratio!==null) {
+    const meter=node('meter');meter.value=ratio;meter.setAttribute('aria-label',name);block.append(meter);
+  }
+  out.append(block);
+}
+Wollie.read('holdings',{connection:'personal'}).then(res=>{
+  out.replaceChildren();
+  const euro = n=> n===null ? 'Senza prezzo' : n.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+  summary('Valore noto · prezzi memorizzati',res.positions.length>res.missing?euro(res.subtotal):'Non disponibile');
+  for (const p of res.positions) {
+    const sub = p.quotedAt ? 'Prezzo del '+new Date(p.quotedAt).toLocaleString('it-IT') : 'Escluso dal totale';
+    row(p.symbol+'  ·  '+p.quantity.toLocaleString('it-IT',{maximumFractionDigits:12}), sub, euro(p.amount),
+        res.subtotal && p.amount!==null ? p.amount/res.subtotal : null);
+  }
+  if(res.more)out.append(node('p','Vista parziale · primi 30 risultati.'));
+  if(!out.querySelector('article'))out.append(node('p','Nessun elemento da mostrare.'));
+}).catch(()=>{out.textContent='Lettura non disponibile.'});
+</script>

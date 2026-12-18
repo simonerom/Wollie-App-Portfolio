@@ -1,0 +1,17 @@
+{
+  "contract": "mini/read-v1",
+  "id": "portfolio",
+  "name": "Portfolio",
+  "version": "0.1.0",
+  "reads": {
+    "items": {
+      "collection": "holdings"
+    }
+  },
+  "tools": {
+    "holdings": {
+      "description": "Review up to 30 holdings with cached EUR prices and quote times. Exclude missing prices from the subtotal.",
+      "inputs": []
+    }
+  }
+}

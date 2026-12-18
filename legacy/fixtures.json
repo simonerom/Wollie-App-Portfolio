@@ -1,0 +1,52 @@
+{
+  "allow": {
+    "items": {
+      "collection": "holdings"
+    }
+  },
+  "connections": {
+    "personal": {
+      "name": "Personal",
+      "context": {},
+      "replies": [
+        {
+          "request": {
+            "collection": "holdings"
+          },
+          "body": {},
+          "response": {
+            "items": [
+              {
+                "symbol": "BTC",
+                "quantity": 0.08,
+                "eur": 60000,
+                "fetched_at": "2026-12-12T10:00:00Z"
+              },
+              {
+                "symbol": "ETH",
+                "quantity": 0.75,
+                "eur": 2100,
+                "fetched_at": "2026-12-11T09:00:00Z"
+              },
+              {
+                "symbol": "SUI",
+                "quantity": 120,
+                "eur": null,
+                "fetched_at": null
+              }
+            ],
+            "more": false
+          }
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "tool": "holdings",
+      "args": {
+        "connection": "personal"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+preview.html
+*.wollie-lab
+*.pem
+.env*
+dist/
+node_modules/
+*.wollie
