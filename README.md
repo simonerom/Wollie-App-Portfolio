@@ -1,20 +1,20 @@
 # Portfolio for Wollie
 
-[![Install Portfolio 0.2.0 in Wollie](https://simonerom.github.io/Wollie-releases/install/badge.svg)](https://simonerom.github.io/Wollie-releases/install/#simonerom/Wollie-App-Portfolio/0.2.0)
+[![Install Portfolio 0.2.1 in Wollie](https://simonerom.github.io/Wollie-releases/install/badge.svg)](https://simonerom.github.io/Wollie-releases/install/#simonerom/Wollie-App-Portfolio/0.2.1)
 
-**Portfolio 0.2.0** brings balances, account history and personal plans together in Wollie. The interface is in Italian. The mini app uses [Wollie SDK 0.5.0](https://github.com/simonerom/Wollie-SDK/tree/v0.5.0) and the `mini/service-v1` contract.
+**Portfolio 0.2.1** brings balances, account history and personal plans together in Wollie. The interface is in Italian. The mini app uses [Wollie SDK 0.6.0](https://github.com/simonerom/Wollie-SDK/tree/v0.6.0) and the `mini/service-v1` contract.
 
-## Install Portfolio 0.2.0
+## Install Portfolio 0.2.1
 
-Use **Wollie build 198 or later** with a compatible HTTPS server running **0.7.12 or later** with the Portfolio service enabled. Keep the same server and profile you use for your existing portfolio. If your server is still on 0.7.11, use the built-in Portfolio until you update it.
+Use **Wollie build 200 or later** with a compatible HTTPS server running **0.7.13 or later** with the Portfolio service enabled. Keep the same server and profile you use for your existing portfolio. If your server runs an older release, use the built-in Portfolio until you update it.
 
 1. Choose **Install in Wollie** above. If your browser stays on the installation page, choose **Open in Wollie**.
 2. Check the version, the green **Verified by Wollie** badge and the permissions requested for your personal portfolio.
 3. Confirm the installation. Open Portfolio to review your accounts and the latest available balances.
 
-For manual installation, open **Apps → Discover → Install from GitHub**, enter `simonerom/Wollie-App-Portfolio` and select `0.2.0`.
+For manual installation, open **Apps → Discover → Install from GitHub**, enter `simonerom/Wollie-App-Portfolio` and select `0.2.1`.
 
-[Release notes](https://github.com/simonerom/Wollie-App-Portfolio/releases/tag/v0.2.0) · [Download the signed package](https://github.com/simonerom/Wollie-App-Portfolio/releases/download/v0.2.0/app.wollie)
+[Release notes](https://github.com/simonerom/Wollie-App-Portfolio/releases/tag/v0.2.1) · [Download the signed package](https://github.com/simonerom/Wollie-App-Portfolio/releases/download/v0.2.1/app.wollie)
 
 ## Try it without an account
 
@@ -23,7 +23,7 @@ Use Python 3.11 or newer. From this directory, install the SDK in a virtual envi
 ~~~sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.5.0.zip
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.6.0.zip
 python -m unittest test_portfolio
 mkdir -p dist
 python -m wollie_sdk.mini_cli check .
@@ -59,3 +59,8 @@ CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node test_
 ~~~
 
 Only `manifest.json`, `index.html` and `backend.js` enter the mini app. The tests and examples require no private host source or real financial information.
+
+
+## Server component
+
+This version requires client 200 or later, host 0.7.13 or later and service API 1, schema 1. The three-file mini app and the [reviewed service](service/README.md) build separately. Updating the mini app never replaces a server component. Existing connections, data and confirmation history stay with the same profile.

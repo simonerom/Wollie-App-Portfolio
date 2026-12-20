@@ -1,0 +1,32 @@
+{
+  "name": "portfolio",
+  "resource": "holdings",
+  "label": "Portfolio",
+  "consent": "Access your personal portfolio. Each change needs your confirmation. Trading and transfers are unavailable.",
+  "selection": "single",
+  "capability": "manage_portfolio",
+  "reads": {
+    "assets": "Holdings, accounts, prices and monitoring rules",
+    "asset": "Asset details, balances and plan",
+    "account": "Account balances",
+    "transactions": "Transaction history",
+    "history": "Portfolio value history"
+  },
+  "writes": {
+    "add_account": "Create a manual account",
+    "rename_account": "Rename an account",
+    "refresh_account": "Refresh account balances",
+    "set_account_coin": "Edit or remove a balance",
+    "follow_coin": "Watch an asset",
+    "set_small": "Change small position visibility",
+    "set_rules": "Edit monitoring rules",
+    "set_plan": "Edit an asset plan"
+  },
+  "chat_reads": [
+    "assets"
+  ],
+  "legacy_client": 198,
+  "schema": 1,
+  "schema_min": 1,
+  "schema_max": 1
+}

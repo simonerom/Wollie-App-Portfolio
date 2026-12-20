@@ -1,0 +1,14 @@
+export const serviceId = "portfolio";
+export const serviceApi = 1;
+export { t } from "./src/portfolio/copy.js";
+export { portfolioClaudeMd } from "./src/portfolio/guide.js";
+export { createQuotes } from "./src/portfolio/quotes.js";
+export { createAccountReader, within } from "./src/portfolio/reader.js";
+export { SCHEMA } from "./src/portfolio/schema.js";
+export { takeSnapshot } from "./src/portfolio/snapshot.js";
+export { createPortfolioStore } from "./src/portfolio/store.js";
+export { portfolioSurface } from "./src/portfolio/surface.js";
+export { portfolioModuleTools } from "./src/portfolio/tools.js";
+export { createPortfolioModule } from "./src/portfolio/views.js";
+export { portfolioQuery } from "./src/portfolio/query.js";
+export { createRuntime } from "./runtime.js";

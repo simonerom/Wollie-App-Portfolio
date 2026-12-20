@@ -2,7 +2,7 @@
   "contract": "mini/service-v1",
   "id": "portfolio",
   "name": "Portfolio",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "service": "portfolio",
   "reads": {
     "assets": {
@@ -36,5 +36,13 @@
       "description": "Read the current profile’s combined portfolio with pricing coverage and balance timestamps. Follow next to view all assets.",
       "inputs": []
     }
-  }
+  },
+  "requires": {
+    "api": 1,
+    "min_client": 200,
+    "min_host": "0.7.13",
+    "schema_min": 1,
+    "schema_max": 1
+  },
+  "summary": "Inspect accounts, holdings and movements. Propose changes to the personal portfolio for review."
 }
