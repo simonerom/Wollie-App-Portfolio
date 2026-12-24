@@ -105,7 +105,10 @@ async function load() {
   try {
     const fresh = await query('assets');
     let next = fresh.next;
+    const pages = new Set();
     while (next) {
+      if (pages.has(next)) throw Error('Repeated page');
+      pages.add(next);
       const part = await query('assets', { cursor: next });
       if (seq !== sequence) return;
       fresh.items.push(...part.items);
@@ -511,6 +514,8 @@ async function account(a) {
           ),
         );
       }
+      if (data.next != null && (!Number.isInteger(data.next) || data.next <= (offset ?? 0)))
+        throw Error('Invalid balance page');
       offset = data.next;
     } while (offset != null);
     if (list.children.length === 1) list.append(small('Nessun saldo disponibile.'));
@@ -548,6 +553,14 @@ function transactions(a) {
     area.append(el('label', '', label, input));
   }
   const go = button('Cerca', () => read(null), 'primary');
+  function filterChanged() {
+    // A continuation belongs to exactly one network, category and UTC interval.
+    result.replaceChildren();
+    go.disabled = !inputs.since.value || !inputs.until.value || inputs.since.value >= inputs.until.value;
+    if (go.disabled) result.append(message('Scegli una data finale successiva a quella iniziale.'));
+  }
+  for (const input of Object.values(inputs)) input.oninput = filterChanged;
+  filterChanged();
   async function read(cursor) {
     const args = { id: a.id, ...Object.fromEntries(Object.entries(inputs).map(([k, n]) => [k, n.value])) };
     if (cursor) args.cursor = cursor;

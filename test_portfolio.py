@@ -22,6 +22,8 @@ class Portfolio(unittest.TestCase):
         payload = verify(self.raw, self.key.public_key())
         self.assertEqual(payload["manifest"]["service"], "portfolio")
         self.assertEqual(len(payload["manifest"]["reads"]), 5)
+        self.assertEqual(payload["manifest"]["tools"]["holdings"]["route"], "assets")
+        self.assertEqual(payload["manifest"]["tools"]["holdings"]["inputs"], [])
         self.assertEqual(len(self.user.actions("personal")), 8)
         for word in ("innerHTML", "fetch(", "cg_key", "next_cursor", "private_key"):
             self.assertNotIn(word, payload["frontend"])

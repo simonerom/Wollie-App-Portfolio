@@ -55,6 +55,15 @@ async function test(browser, width) {
   await click('Transazioni');
   await click('Cerca');
   await visible('0.035 BTC');
+  const dates = f.locator('input[type=date]');
+  const start = await dates.first().inputValue();
+  const end = await dates.last().inputValue();
+  await dates.last().fill(start);
+  assert(await f.getByRole('button', { name: 'Cerca', exact: true }).isDisabled());
+  assert.equal(await f.getByText('0.035 BTC').count(), 0);
+  await dates.last().fill(end);
+  await click('Cerca');
+  await visible('0.035 BTC');
   assert(await bounds());
   await click('Conti');
   await f.locator('.row').filter({ hasText: 'Conto manuale' }).click();
@@ -85,7 +94,7 @@ async function test(browser, width) {
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME });
   try {
-    for (const width of [390, 320, 1200]) await test(browser, width);
+    for (const width of [320, 375, 390, 430, 1200]) await test(browser, width);
   } finally {
     await browser.close();
   }

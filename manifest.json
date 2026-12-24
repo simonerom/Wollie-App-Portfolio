@@ -2,7 +2,7 @@
   "contract": "mini/service-v1",
   "id": "portfolio",
   "name": "Portfolio",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "service": "portfolio",
   "reads": {
     "assets": {
@@ -33,8 +33,9 @@
   ],
   "tools": {
     "holdings": {
-      "description": "Read the current profile’s combined portfolio with pricing coverage and balance timestamps. Follow next to view all assets.",
-      "inputs": []
+      "description": "Read the first page of holdings for the current profile, including pricing coverage and balance timestamps. Open Portfolio for the complete list.",
+      "inputs": [],
+      "route": "assets"
     }
   },
   "requires": {

@@ -1,10 +1,10 @@
 # Portfolio for Wollie
 
-[![Install Portfolio 0.2.1 in Wollie](https://simonerom.github.io/Wollie-releases/install/badge.svg)](https://simonerom.github.io/Wollie-releases/install/#simonerom/Wollie-App-Portfolio/0.2.1)
+[![Install Portfolio 0.2.2 in Wollie](https://simonerom.github.io/Wollie-releases/install/badge.svg)](https://simonerom.github.io/Wollie-releases/install/#simonerom/Wollie-App-Portfolio/0.2.2)
 
-**Portfolio 0.2.1** brings balances, account history and personal plans together in Wollie. The interface is in Italian. The mini app uses [Wollie SDK 0.6.0](https://github.com/simonerom/Wollie-SDK/tree/v0.6.0) and the `mini/service-v1` contract.
+**Portfolio 0.2.2** brings balances, account history and personal plans together in Wollie. The interface is in Italian. The mini app uses [Wollie SDK 0.7.0](https://github.com/simonerom/Wollie-SDK/tree/v0.7.0) and the `mini/service-v1` contract.
 
-## Install Portfolio 0.2.1
+## Install Portfolio 0.2.2
 
 Use **Wollie build 200 or later** with a compatible HTTPS server running **0.7.13 or later** with the Portfolio service enabled. Keep the same server and profile you use for your existing portfolio. If your server runs an older release, use the built-in Portfolio until you update it.
 
@@ -12,9 +12,15 @@ Use **Wollie build 200 or later** with a compatible HTTPS server running **0.7.1
 2. Check the version, the green **Verified by Wollie** badge and the permissions requested for your personal portfolio.
 3. Confirm the installation. Open Portfolio to review your accounts and the latest available balances.
 
-For manual installation, open **Apps → Discover → Install from GitHub**, enter `simonerom/Wollie-App-Portfolio` and select `0.2.1`.
+For manual installation, open **Apps → Discover → Install from GitHub**, enter `simonerom/Wollie-App-Portfolio` and select `0.2.2`.
 
-[Release notes](https://github.com/simonerom/Wollie-App-Portfolio/releases/tag/v0.2.1) · [Download the signed package](https://github.com/simonerom/Wollie-App-Portfolio/releases/download/v0.2.1/app.wollie)
+[Release notes](https://github.com/simonerom/Wollie-App-Portfolio/releases/tag/v0.2.2) · [Download the signed package](https://github.com/simonerom/Wollie-App-Portfolio/releases/download/v0.2.2/app.wollie)
+
+## What's new in 0.2.2
+
+Ask Wollie about your holdings in chat. After review, the read-only `holdings` command uses the `assets` route for your profile. It returns the first page. Open Portfolio to browse every position.
+
+Changing a transaction filter clears results from the previous search. Portfolio checks the date range before requesting movements and stops if a balance page repeats. This interface works with the reviewed 0.2.1 server component.
 
 ## Try it without an account
 
@@ -23,7 +29,7 @@ Use Python 3.11 or newer. From this directory, install the SDK in a virtual envi
 ~~~sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.6.0.zip
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.7.0.zip
 python -m unittest test_portfolio
 mkdir -p dist
 python -m wollie_sdk.mini_cli check .
