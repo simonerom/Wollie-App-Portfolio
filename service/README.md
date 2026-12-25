@@ -34,3 +34,31 @@ The build also emits `dist/policy.py` and records its SHA-256 digest in the rele
 ## Adapter
 
 The reviewed server also binds `adapter.py` to its authorization, storage, transport and confirmation services. This privileged component has its own digest in the release manifest. Run the tests locally using the injected fixture. The web package cannot provide a binding, request a raw database handle or install Python code. See the [service build contract](https://github.com/simonerom/Wollie-SDK/blob/v0.6.0/ENGINES.md).
+
+## Personal Blockscout access
+
+On compatible Wollie servers and clients, open **Portfolio → App settings → Credentials → Blockscout**.
+Obtain a [developer API key](https://dev.blockscout.com/) and use **Verify and save**.
+Never paste an API key in chat or enter wallet secrets. Verification reads Ethereum
+statistics without a wallet address. A failed check leaves the previous key in place.
+
+The trusted host supplies a per-profile credential store. The mini app, chat and
+scheduled tools have no operation that accepts or returns the key. Cloud uses the
+family credential vault and its managed HTTPS relay. The self-hosted server uses
+its local Portfolio vault. Removing a key keeps accounts, holdings and snapshots.
+
+The [Blockscout API](https://docs.blockscout.com/devs/blockscout-api-responses-and-routes)
+receives public addresses when reading balances or transaction pages on Ethereum,
+Optimism, Polygon, Arbitrum and Base. Coverage and rate limits depend on your plan.
+Price settings remain separate. Existing public reads remain available without
+a key, subject to provider access. A missing history page means coverage is unknown.
+
+A plan restriction (HTTP 402) on Base can trigger a read from the existing public
+RPC. This balance check covers native currency and listed token contracts only.
+It does not establish transaction history or erase previously known balances.
+See [provider limits](https://docs.blockscout.com/rate-limits).
+
+New personal CoinGecko keys use a separate self-hosted vault entry. Older keys
+remain usable in place until their owner replaces or removes them. Removing or
+replacing the key clears its old database field. Managed Cloud continues using
+public pricing.

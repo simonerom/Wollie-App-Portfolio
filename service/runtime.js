@@ -1,3 +1,4 @@
+import { blockscoutFor } from './src/markets/blockscout.js';
 import { t as portfolioT } from './src/portfolio/copy.js';
 import { portfolioClaudeMd } from './src/portfolio/guide.js';
 import { createQuotes } from './src/portfolio/quotes.js';
@@ -9,7 +10,7 @@ import { portfolioSurface } from './src/portfolio/surface.js';
 import { portfolioModuleTools } from './src/portfolio/tools.js';
 import { createPortfolioModule } from './src/portfolio/views.js';
 import { portfolioQuery } from './src/portfolio/query.js';
-export function createRuntime({ nowIso, ownerLang, managed, connected, portfolioFetch, createCoinMarket, coinList, householdClock, never, once }) {
+export function createRuntime({ nowIso, ownerLang, managed, connected, portfolioFetch, blockscoutVault, priceVault, createCoinMarket, coinList, householdClock, never, once }) {
     function manualLabelFor(lang) {
         const w = portfolioT(lang, 'acct.manual');
         return w.charAt(0).toUpperCase() + w.slice(1);
@@ -18,6 +19,19 @@ export function createRuntime({ nowIso, ownerLang, managed, connected, portfolio
         const keyVault = managed() ? {
             async get() { return null; },
             async set() { throw new Error('Personal price keys are unavailable on this server.'); },
+        } : priceVault ? {
+            // Previous releases stored this key in portfolio_rules. Read it until the
+            // owner replaces/removes it. The next explicit save clears that column.
+            async get() {
+                const value = await priceVault(uid, 'get');
+                if (value !== null) return value;
+                const legacy = await db.getFirstAsync('SELECT cg_key FROM portfolio_rules WHERE owner_id=?', [uid]);
+                return legacy?.cg_key || null;
+            },
+            async set(key) {
+                if (key === null) await priceVault(uid, 'delete');
+                else await priceVault(uid, 'put', key);
+            },
         } : undefined;
         return createPortfolioStore({ db, ownerId: uid, now: nowIso, schemaManaged: false,
             manualLabel: manualLabelFor(lang), keyVault });
@@ -28,7 +42,8 @@ export function createRuntime({ nowIso, ownerLang, managed, connected, portfolio
         if (!caps.has('manage_portfolio'))
             return null;
         const row = await db.getFirstAsync('SELECT cg_key, cg_key_checked FROM portfolio_rules WHERE owner_id = ?', [uid]).catch(() => null);
-        const key = (row?.cg_key ?? '').trim();
+        if (!row?.cg_key_checked) return null;
+        const key = ((priceVault ? await priceVault(uid, 'get').catch(() => null) : null) ?? row.cg_key ?? '').trim();
         return key && row?.cg_key_checked ? key : null;
     }
     function sharedCoinCache(db) {
@@ -47,7 +62,9 @@ export function createRuntime({ nowIso, ownerLang, managed, connected, portfolio
     const OFFLINE = process.env.BUTLER_BOXHOST_OFFLINE === '1' || (managed() && !connected('portfolio'));
     const PORTFOLIO_NET = managed() ? { fetch: portfolioFetch } : undefined;
     const PORTFOLIO_QUOTES = createQuotes({ offline: OFFLINE, deps: PORTFOLIO_NET });
-    const PORTFOLIO_READER = createAccountReader({ coinList, offline: OFFLINE, ...PORTFOLIO_NET });
+    const vault = OFFLINE ? undefined : blockscoutVault;
+    const explorer = uid => blockscoutFor(vault, uid, PORTFOLIO_NET?.fetch);
+    const PORTFOLIO_READER = createAccountReader({ coinList, offline: OFFLINE, explorer, ...PORTFOLIO_NET });
     const PORTFOLIO_MARKET = createCoinMarket({ offline: OFFLINE, deps: PORTFOLIO_NET });
     function portfolioLimbs(db, uid) {
         let zone = null;
@@ -61,12 +78,12 @@ export function createRuntime({ nowIso, ownerLang, managed, connected, portfolio
             timeOf: (iso) => (zone ? zone.timeOf(iso) : iso.slice(11, 16)),
         };
         return portfolioModuleTools(source, { prefix: '', quotes: PORTFOLIO_QUOTES, clock, reader: PORTFOLIO_READER,
-            history: { offline: OFFLINE, ...PORTFOLIO_NET } });
+            history: { offline: OFFLINE, explorer: explorer(uid), ...PORTFOLIO_NET } });
     }
     async function portfolioMini(db, uid, lang, op, input) {
         return portfolioQuery({ uid, lang, store: portfolioStoreFor(db, uid, lang), clock: await householdClock(db, uid),
             quotes: PORTFOLIO_QUOTES, reader: PORTFOLIO_READER, market: PORTFOLIO_MARKET,
-            history: { offline: OFFLINE, ...PORTFOLIO_NET } }, op, input);
+            history: { offline: OFFLINE, explorer: explorer(uid), ...PORTFOLIO_NET } }, op, input);
     }
     const PORTFOLIO = {
         name: 'portfolio',
@@ -74,7 +91,7 @@ export function createRuntime({ nowIso, ownerLang, managed, connected, portfolio
         schema: PORTFOLIO_SCHEMA,
         forwarded: true,
         surface: lang => {
-            const surface = portfolioSurface(lang);
+            const surface = portfolioSurface(lang, !!vault);
             if (managed())
                 surface.actions = surface.actions.filter(a => !a.id.endsWith('_price_key'));
             return surface;
@@ -85,7 +102,7 @@ export function createRuntime({ nowIso, ownerLang, managed, connected, portfolio
             const clock = await householdClock(db, who.uid);
             const mod = createPortfolioModule({ store: portfolioStoreFor(db, who.uid, who.lang), quotes: PORTFOLIO_QUOTES,
                 reader: PORTFOLIO_READER, market: PORTFOLIO_MARKET, host: 'box',
-                lang: () => who.lang, clock, publicPricesOnly: managed() });
+                lang: () => who.lang, clock, publicPricesOnly: managed(), explorer: explorer(who.uid) });
             return { view: (v, p) => mod.view(v, p), act: (a, i, p) => mod.act(a, i, p) };
         },
         tools: (db, uid) => portfolioLimbs(db, uid),
@@ -120,7 +137,8 @@ export function createRuntime({ nowIso, ownerLang, managed, connected, portfolio
     }
     return {
         permitsCloud(_path, body) {
-            return !String(body.action ?? '').endsWith('_price_key');
+            const action = String(body.action ?? '');
+            return !action.endsWith('_price_key') && (!action.endsWith('_blockscout_key') || !!vault);
         },
         module: PORTFOLIO, portfolioKey, sharedCoinCache, portfolioStoreFor, offline: OFFLINE, routes: {
             '/modules/portfolio/mini': async ({ db, opts, body, who, HttpError, obj }) => {

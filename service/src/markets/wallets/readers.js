@@ -111,20 +111,24 @@ async function readBtc(address, cx) {
         extra: { addresses_scanned: scanned, addresses_used: used } };
 }
 const readBlockscout = (base) => async (address, cx) => {
+    const source = await cx.explorer?.source(cx.chain);
+    const prefix = source?.base ?? base;
     let info;
     try {
-        info = await cx.get(`${base}/addresses/${address}`);
+        info = await cx.get(`${prefix}/addresses/${address}`, {}, READ_TIMEOUT_MS, source);
     }
     catch (e) {
-        if (e instanceof HttpError && e.status === 404) {
+        if (!source && e instanceof HttpError && e.status === 404) {
             return { nativeRaw: 0n, tokens: [], notes: [], extra: {} };
         }
         throw e;
     }
     const extra = {};
+    if (source && (typeof info?.coin_balance !== 'string' || !/^[0-9]+$/.test(info.coin_balance)))
+        throw Error('Missing Blockscout balance');
     if (info?.ens_domain_name)
         extra.ens = info.ens_domain_name;
-    const rows = await cx.get(`${base}/addresses/${address}/token-balances`, {}, ETH_TOKENS_TIMEOUT_MS);
+    const rows = await cx.get(`${prefix}/addresses/${address}/token-balances`, {}, ETH_TOKENS_TIMEOUT_MS, source);
     if (!Array.isArray(rows))
         throw new Error('unexpected token list from the explorer');
     const tokens = [];
@@ -420,7 +424,8 @@ const explorerWithRpc = (chain) => async (address, cx) => {
         return await readBlockscout(BLOCKSCOUT[chain])(address, cx);
     }
     catch (e) {
-        const inaccessible = e instanceof HttpError && (e.status === 401 || e.status === 403 || e.status === 429 || e.status >= 500)
+        const inaccessible = e instanceof HttpError && (e.status === 401 || e.status === 403
+            || (e.status === 402 && e.host === 'api.blockscout.com') || e.status === 429 || e.status >= 500)
             || e instanceof TypeError || e instanceof Error && e.name === 'AbortError';
         if (!inaccessible)
             throw e;
@@ -451,7 +456,9 @@ export async function readWallet(chain, address, deps = {}) {
         deps: http, timeoutMs, ...(deps.deadline !== undefined ? { deadline: deps.deadline } : {}),
     });
     const cx = {
-        get: async (url, params = {}, timeoutMs = READ_TIMEOUT_MS) => (await get(url, params, opts(timeoutMs))).data,
+        chain: c, explorer: deps.explorer,
+        get: async (url, params = {}, timeoutMs = READ_TIMEOUT_MS, source) =>
+            (await get(url, params, { ...opts(timeoutMs), bucket: source?.bucket, deps: { ...http, fetch: source?.fetch ?? http.fetch } })).data,
         post: async (url, body) => (await post(url, body, opts(READ_TIMEOUT_MS))).data,
         ...(deps.listed ? { listed: deps.listed } : {}),
     };

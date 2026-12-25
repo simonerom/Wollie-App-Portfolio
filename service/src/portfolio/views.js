@@ -358,8 +358,79 @@ export function createPortfolioModule(deps) {
             ...(since ? { caption: t(lang, 'chart.since', { stamp: stamp(lang, clock, since) }) } : {}) };
     }
     const drawsHero = (params) => deps.host === 'solo' || (readUi(params[UI_PARAM]) ?? 0) >= HERO_UI;
+    function appendAccountForm(lang, f, blocks) {
+        blocks.push({
+            type: 'form', id: 'add_account', submit_label: t(lang, 'button.add'), open_with: t(lang, 'open.add_account'),
+            action: { id: 'add_account', params: {} }, fields: [field(f.label), field(f.address), field(f.chain, 'auto')],
+        });
+    }
+    async function appendCredentials(params, lang, f, blocks, rules) {
+        if (deps.explorer && params.secure_input === '1') {
+            blocks.push({ type: 'section', title: 'Blockscout' });
+            try {
+                const configured = await deps.explorer.configured();
+                blocks.push({ type: 'text', tone: 'muted', body: t(lang, configured ? 'bs.in_use' : 'bs.setup') });
+                blocks.push({
+                    type: 'form', id: 'set_blockscout_key', submit_label: t(lang, 'bs.verify'),
+                    open_with: t(lang, configured ? 'open.key_change' : 'open.key_add'),
+                    action: { id: 'set_blockscout_key', params: {} }, fields: [field(f.blockscout)],
+                });
+                if (configured) blocks.push({ type: 'action', label: t(lang, 'button.key_remove'), tone: 'danger',
+                    confirm: t(lang, 'bs.confirm'), action: { id: 'remove_blockscout_key', params: {} } });
+            } catch {
+                blocks.push({ type: 'notice', tone: 'warn', text: t(lang, 'bs.storage') });
+            }
+        }
+        if (!deps.publicPricesOnly) {
+            blocks.push({ type: 'section', title: t(lang, 'section.prices') });
+            if (rules.cgKey && !rules.cgKeyChecked && quotes.checkKey && mayRecheck(rules.cgKey)) {
+                const k = rules.cgKey;
+                void quotes.checkKey(k).then((v) => (v === 'ok' ? store.markKeyChecked(new Date().toISOString(), k) : undefined))
+                    .catch(() => undefined);
+            }
+            const trouble = keyTrouble(rules.cgKey);
+            blocks.push({ type: 'text', tone: 'muted', body: !rules.cgKey
+                    ? t(lang, 'prices.keyless')
+                    : t(lang, rules.cgKeyChecked ? 'prices.keyed' : 'prices.key_untried', { tail: keyTail(rules.cgKey) ?? '' }) });
+            if (trouble) {
+                blocks.push({ type: 'notice', tone: 'warn',
+                    text: t(lang, trouble.problem === 'rejected' ? 'prices.key_rejected' : 'prices.key_limited', { stamp: stamp(lang, clock, trouble.at) }) });
+            }
+            blocks.push({
+                type: 'form', id: 'set_price_key', submit_label: t(lang, 'button.save'),
+                open_with: t(lang, rules.cgKey ? 'open.key_change' : 'open.key_add'),
+                action: { id: 'set_price_key', params: {} },
+                fields: [field(f.apiKey)],
+            });
+            if (rules.cgKey) {
+                blocks.push({ type: 'action', label: t(lang, 'button.key_remove'), tone: 'danger',
+                    confirm: t(lang, 'confirm.key_remove'), action: { id: 'remove_price_key', params: {} } });
+            }
+        }
+    }
+    // A settings visit must not start a wallet sync, change currency or append a snapshot.
+    async function settings(lang, params) {
+        const f = portfolioFields(lang);
+        const blocks = [];
+        const section = params.protected_section;
+        if (section === 'credentials') {
+            await appendCredentials(params, lang, f, blocks, await store.rules());
+        } else if (section === 'accounts') {
+            blocks.push({ type: 'section', title: t(lang, 'section.accounts'), blurb: t(lang, 'blurb.accounts') });
+            appendAccountForm(lang, f, blocks);
+            blocks.push({ type: 'list', rows: (await store.accounts()).map(account =>
+                accountRow(lang, {account}, 'usd', false)),
+                empty: { title: t(lang, 'empty.accounts.title'), body: t(lang, 'empty.accounts.body') } });
+        } else if (section === 'plans') {
+            blocks.push({ type: 'section', title: t(lang, 'section.plan') });
+            blocks.push({ type: 'list', rows: (await store.list()).map(x =>
+                ({ id: keyOf(x), title: titleOf(x), link: link(x) })) });
+        } else throw Error('Unsupported settings section');
+        return { ui: UI, tool: TOOL, view: 'portfolio', title: t(lang, 'view.portfolio'), blocks };
+    }
     async function portfolio(params) {
         const lang = deps.lang();
+        if (params.secure_input === '1' && params.protected_section) return settings(lang, params);
         const asked = readCur(params.cur);
         const from = readCur(params.from);
         let rules = await store.rules();
@@ -511,10 +582,7 @@ export function createPortfolioModule(deps) {
             type: 'list', rows: v.accounts.map((a) => accountRow(lang, a, cur, out.includes(a.account.id))),
             empty: { title: t(lang, 'empty.accounts.title'), body: t(lang, 'empty.accounts.body') },
         });
-        blocks.push({
-            type: 'form', id: 'add_account', submit_label: t(lang, 'button.add'), open_with: t(lang, 'open.add_account'),
-            action: { id: 'add_account', params: {} }, fields: [field(f.label), field(f.address), field(f.chain, 'auto')],
-        });
+        appendAccountForm(lang, f, blocks);
         blocks.push({ type: 'section', title: t(lang, 'section.rules'), blurb: t(lang, 'blurb.rules') });
         blocks.push({ type: 'text', body: [
                 rules.newsWaitMin === null ? t(lang, 'rules.wait_unset') : plural(lang, 'rules.wait', rules.newsWaitMin),
@@ -526,32 +594,7 @@ export function createPortfolioModule(deps) {
             action: { id: 'set_rules', params: { rev: rules.updatedAt ?? NO_REV } },
             fields: [field(f.waitRule, plain(lang, rules.newsWaitMin)), field(f.rules, rules.rules)],
         });
-        if (!deps.publicPricesOnly) {
-            blocks.push({ type: 'section', title: t(lang, 'section.prices') });
-            if (rules.cgKey && !rules.cgKeyChecked && quotes.checkKey && mayRecheck(rules.cgKey)) {
-                const k = rules.cgKey;
-                void quotes.checkKey(k).then((v) => (v === 'ok' ? store.markKeyChecked(new Date().toISOString(), k) : undefined))
-                    .catch(() => undefined);
-            }
-            const trouble = keyTrouble(rules.cgKey);
-            blocks.push({ type: 'text', tone: 'muted', body: !rules.cgKey
-                    ? t(lang, 'prices.keyless')
-                    : t(lang, rules.cgKeyChecked ? 'prices.keyed' : 'prices.key_untried', { tail: keyTail(rules.cgKey) ?? '' }) });
-            if (trouble) {
-                blocks.push({ type: 'notice', tone: 'warn',
-                    text: t(lang, trouble.problem === 'rejected' ? 'prices.key_rejected' : 'prices.key_limited', { stamp: stamp(lang, clock, trouble.at) }) });
-            }
-            blocks.push({
-                type: 'form', id: 'set_price_key', submit_label: t(lang, 'button.save'),
-                open_with: t(lang, rules.cgKey ? 'open.key_change' : 'open.key_add'),
-                action: { id: 'set_price_key', params: {} },
-                fields: [field(f.apiKey)],
-            });
-            if (rules.cgKey) {
-                blocks.push({ type: 'action', label: t(lang, 'button.key_remove'), tone: 'danger',
-                    confirm: t(lang, 'confirm.key_remove'), action: { id: 'remove_price_key', params: {} } });
-            }
-        }
+        await appendCredentials(params, lang, f, blocks, rules);
         blocks.push({ type: 'text', tone: 'muted', body: t(lang, 'note.footer') });
         return { ui: UI, tool: TOOL, view: 'portfolio', title: t(lang, 'view.portfolio'), blocks,
             reload_after_ms: out.length ? RELOAD_WHILE_READING_MS : RELOAD_OPEN_MS };
@@ -1037,6 +1080,18 @@ export function createPortfolioModule(deps) {
                     return await planStep(lang, par, inp);
                 case 'set_plan':
                     return await setPlan(lang, par, inp);
+                case 'set_blockscout_key':
+                case 'remove_blockscout_key': {
+                    if (!deps.explorer) return no(lang, 'err.old_form', {}, true);
+                    try {
+                        if (action === 'remove_blockscout_key') {
+                            await deps.explorer.remove();
+                            return ok(lang, 'bs.removed');
+                        }
+                        const result = await deps.explorer.save(inp.api_key);
+                        return result === 'saved' ? ok(lang, 'bs.saved') : no(lang, 'bs.' + result);
+                    } catch { return no(lang, 'bs.storage'); }
+                }
                 case 'set_price_key': {
                     const key = checkApiKey(inp.key);
                     const verdict = quotes.checkKey ? await quotes.checkKey(key) : 'unknown';

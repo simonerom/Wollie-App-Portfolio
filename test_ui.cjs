@@ -43,6 +43,9 @@ async function test(browser, width) {
   await f.getByPlaceholder('Cerca per simbolo o nome').fill('Bitco');
   await f.locator('.row').first().click();
   await visible('Riserva di lungo periodo');
+  await click('Gestisci i piani');
+  await visible('Tocca il pulsante');
+  assert.match(await page.locator('#status').textContent(), /shortcut · plans/);
   await click('Modifica');
   await f.locator('[name=thesis]').fill('Test');
   assert.equal((await send('set_plan')).thesis, 'Test');
@@ -74,6 +77,9 @@ async function test(browser, width) {
   await f.locator('[name=label]').fill('Test');
   await send('rename_account');
   await click('Conti');
+  await click('Gestisci conti e wallet');
+  await visible('Tocca il pulsante');
+  assert.match(await page.locator('#status').textContent(), /shortcut · accounts/);
   await click('+ Conto manuale');
   await f.locator('[name=label]').fill('Test');
   await send('add_account');
@@ -81,6 +87,10 @@ async function test(browser, width) {
   await click('Rileggi saldi');
   await send('refresh_account');
   await click('Regole');
+  await click('Chiavi API · Blockscout e prezzi');
+  await visible('Tocca il pulsante');
+  assert.match(await page.locator('#status').textContent(), /shortcut · credentials/);
+  assert.equal(await f.locator('input[type=password]').count(),0);
   await click('Modifica filtro');
   await send('set_small');
   await click('Modifica');

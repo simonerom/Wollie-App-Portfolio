@@ -433,7 +433,7 @@ export function createPortfolioStore(deps) {
         let before;
         try {
             if (vault) {
-                before = await vault.get().catch(() => undefined);
+                before = await vault.get();
                 await vault.set(key);
             }
             await db.runAsync('INSERT INTO portfolio_rules (owner_id, cg_key, cg_key_checked, updated_at) VALUES (?,?,?,?) '

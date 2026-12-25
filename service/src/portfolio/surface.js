@@ -48,6 +48,7 @@ export function portfolioFields(lang) {
             hint: t(lang, 'field.news_wait_min.hint'),
         },
         rules: { id: 'rules', kind: 'text', label: t(lang, 'field.rules'), hint: t(lang, 'field.rules.hint'), max_len: MAX_LEN.rules },
+        blockscout: { id: 'api_key', kind: 'text', label: 'Blockscout API key', hint: t(lang, 'bs.hint'), max_len: 192, required: true },
         apiKey: { id: 'key', kind: 'text', label: t(lang, 'field.key'), hint: t(lang, 'field.key.hint'), max_len: 100 },
         label: { id: 'label', kind: 'text', label: t(lang, 'field.label'), hint: t(lang, 'field.label.hint'), max_len: 40 },
         address: { id: 'address', kind: 'text', label: t(lang, 'field.address'), hint: t(lang, 'field.address.hint'), max_len: 130 },
@@ -60,7 +61,7 @@ export function portfolioFields(lang) {
         amount: { id: 'amount', kind: 'number', label: t(lang, 'field.amount'), hint: t(lang, 'field.amount.hint') },
     };
 }
-export function portfolioSurface(lang) {
+export function portfolioSurface(lang, blockscout = false) {
     const f = portfolioFields(lang);
     const plan = [f.thesis, f.wrongIf, f.level, f.levelClose, f.sizeRule, f.reentryRule];
     const steps = [f.thesisStep, f.wrongIfStep, f.levelStep, f.levelClose, f.sizeRuleStep, f.reentryRuleStep];
@@ -88,6 +89,10 @@ export function portfolioSurface(lang) {
             { id: 'plan_step', requires: CAP, writes: true, fields: [...steps, f.waitStep] },
             { id: 'set_plan', requires: CAP, writes: true, fields: plan },
             { id: 'set_rules', requires: CAP, writes: true, fields: [f.waitRule, f.rules] },
+            ...(blockscout ? [
+                { id: 'set_blockscout_key', requires: CAP, writes: true, fields: [f.blockscout] },
+                { id: 'remove_blockscout_key', requires: CAP, writes: true, fields: [] },
+            ] : []),
             { id: 'set_price_key', requires: CAP, writes: true, fields: [f.apiKey] },
             { id: 'remove_price_key', requires: CAP, writes: true, fields: [] },
         ],

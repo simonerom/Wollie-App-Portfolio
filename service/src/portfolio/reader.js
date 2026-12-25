@@ -1,3 +1,4 @@
+import { blockscoutDenial } from '../markets/blockscout.js';
 import { OfflineError, readError, readWallet } from '../markets/wallets/readers.js';
 import { CHAINS } from '../markets/wallets/chains.js';
 import { MAX_WALLET_COINS } from './accounts.js';
@@ -76,7 +77,7 @@ export function createAccountReader(deps) {
         const chains = a.chains.length ? a.chains : [a.chain];
         const results = await Promise.all(chains.map((c) => readWallet(c, address, {
             offline: deps.offline, fetch: deps.fetch, now: clock, deadline,
-            listed: async () => getIndex(),
+            explorer: deps.explorer?.(store.ownerId), listed: async () => getIndex(),
         }).then((raw) => ({ c, raw, err: null }), (err) => ({ c, raw: null, err }))));
         const keptIds = new Set();
         const take = async (c, raw) => {
@@ -142,8 +143,10 @@ export function createAccountReader(deps) {
             return amount > 0 ? [{ coinId: b.coinId, symbol: b.symbol, name: b.name, amount }] : [];
         });
         const own = results[0];
-        if (own.raw === null)
-            return fail('failed', codeOf(own.err), own.err instanceof Error ? own.err.message.slice(0, 200) : null);
+        if (own.raw === null) {
+            const hint = deps.explorer && blockscoutDenial(own.err);
+            return fail('failed', codeOf(own.err), hint || (own.err instanceof Error ? own.err.message.slice(0, 200) : null));
+        }
         const mine = await take(a.chain, own.raw);
         if ('fail' in mine)
             return fail(mine.fail, mine.code, mine.note);

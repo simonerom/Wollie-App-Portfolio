@@ -33,6 +33,18 @@ function button(label, fn, cls = '') {
   e.onclick = fn;
   return e;
 }
+function hostSettings(section, label) {
+  const hint = small('');
+  const open = button(label, async () => {
+    try {
+      await Wollie.requestSettings(who, section);
+      hint.textContent = 'Tocca il pulsante nelle impostazioni di Wollie in alto per continuare.';
+    } catch {
+      hint.textContent = 'Apri le impostazioni di Portafoglio in Wollie. Non digitare mai le chiavi nella chat.';
+    }
+  });
+  return el('div', '', open, hint);
+}
 function row(name, sub, value, hint, fn, icon) {
   const r = fn ? button('', fn, 'row') : txt('', 'row');
   r.replaceChildren(
@@ -364,7 +376,7 @@ async function detail(asset) {
     );
     if (x.note) info.append(small(x.note));
     if (x.distancePct != null) info.append(row('Distanza dal livello', '', fmt(x.distancePct, 2) + '%'));
-    plan.append(small('Per la guida passo per passo e la rimozione del piano apri Portafoglio completo.'));
+    plan.append(hostSettings('plans', 'Gestisci i piani'));
     x.inAccounts.forEach((a) =>
       info.append(
         row(a.label, '', fmt(a.amount, 14), '', () =>
@@ -419,9 +431,7 @@ function accounts() {
   list.append(
     search,
     area,
-    small(
-      'Per collegare un wallet, controllare un indirizzo o rimuovere un conto apri Portafoglio completo in Wollie.',
-    ),
+    hostSettings('accounts', 'Gestisci conti e wallet'),
   );
   page.append(list);
 }
@@ -651,9 +661,8 @@ function rules() {
           ),
         ),
       ),
-      message(
-        'Per le chiavi dei prezzi e la gestione dei wallet usa Portafoglio completo. Nessuna chiave va inserita in questa app.',
-      ),
+      hostSettings('credentials', 'Chiavi API · Blockscout e prezzi'),
+      hostSettings('accounts', 'Gestisci conti e wallet'),
     ),
   );
 }

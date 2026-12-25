@@ -1,3 +1,4 @@
+import { blockscoutDenial } from '../markets/blockscout.js';
 import { get, post } from '../markets/http.js';
 import { CHAINS, isExtendedKey, normalizeChain } from '../markets/wallets/chains.js';
 import { BLOCKSCOUT } from '../markets/wallets/readers.js';
@@ -150,8 +151,14 @@ export async function walletTransactions(account, input, deps = {}) {
         }
         else {
             const endpoint = category === 'tokens' ? 'token-transfers' : category === 'internal' ? 'internal-transactions' : 'transactions';
-            const { data } = await get(`${BLOCKSCOUT[chain]}/addresses/${account.address}/${endpoint}`, saved?.page === undefined ? {} : pageParams(saved.page), options);
-            if (!Array.isArray(data?.items))
+            const source = await deps.explorer?.source(chain);
+            if (source) {
+                options.deps = { ...deps, fetch: source.fetch };
+                options.bucket = source.bucket;
+            }
+            const { data } = await get(`${source?.base ?? BLOCKSCOUT[chain]}/addresses/${account.address}/${endpoint}`,
+                saved?.page === undefined ? {} : pageParams(saved.page), options);
+            if (!Array.isArray(data?.items) || (source && !Object.hasOwn(data, 'next_page_params')))
                 throw new Error('schema');
             rows = data.items.map((t) => {
                 const token = category === 'tokens';
@@ -188,6 +195,8 @@ export async function walletTransactions(account, input, deps = {}) {
     catch (e) {
         if (e instanceof PortfolioError)
             throw e;
+        const hint = deps.explorer && blockscoutDenial(e);
+        if (hint) return { ...base, status: 'unavailable', complete: false, reason: hint + ' No history coverage can be inferred.' };
         return { ...base, status: 'unavailable', complete: false, reason: 'Provider did not return a readable history page. Retry the same cursor; no coverage can be inferred.' };
     }
 }

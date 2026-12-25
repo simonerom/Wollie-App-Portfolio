@@ -2,7 +2,7 @@
   "contract": "mini/service-v1",
   "id": "portfolio",
   "name": "Portfolio",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "service": "portfolio",
   "reads": {
     "assets": {

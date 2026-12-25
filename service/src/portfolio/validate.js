@@ -130,7 +130,7 @@ export function checkMinutes(v) {
 }
 export function checkApiKey(v) {
     const k = typeof v === 'string' ? v.trim() : '';
-    if (!/^[A-Za-z0-9_-]{8,100}$/.test(k)) {
+    if (!/^[A-Za-z0-9_-]{8,100}$/.test(k) || /^(?:0x)?[a-f0-9]{64}$/i.test(k)) {
         throw new PortfolioError('bad_key', 'a CoinGecko key is letters, digits and dashes, like CG-…', 'key');
     }
     return k;
